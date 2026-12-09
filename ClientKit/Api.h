@@ -74,6 +74,12 @@ kern_return_t power_off(void);
 
 kern_return_t join_ssid(const char *ssid, const char *pwd);
 
+/* WPA/WPA2-Enterprise: associate with `ssid` using 802.1X key management; EAP is run by itlwm-eapd. */
+kern_return_t join_ssid_8021x(const char *ssid);
+
+/* true if the loaded itlwm.kext has the 802.1X (EAPOL/PMK) interface. */
+bool eap_supported(void);
+
 kern_return_t associate_ssid(const char *ssid, const char *pwd);
 
 kern_return_t dis_associate_ssid(const char *ssid);

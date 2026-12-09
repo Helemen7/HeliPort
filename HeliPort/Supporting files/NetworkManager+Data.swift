@@ -43,6 +43,12 @@ final class NetworkAuth: Codable {
     var identity = [UInt8]()
     var username: String = ""
     var password: String = ""
+    /// WPA-Enterprise only: "PEAP" or "TTLS" (MSCHAPv2 inside), nil means PEAP.
+    var eapMethod: String?
+    /// WPA-Enterprise only: path of the PEM CA certificate used to validate the RADIUS server.
+    var caCertPath: String?
+    /// WPA-Enterprise only: SHA-256 (hex) of the RADIUS server certificate the user chose to trust.
+    var pinnedCertSHA256: String?
 }
 
 final class NetworkInfoStorageEntity: Codable {

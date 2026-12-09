@@ -279,6 +279,25 @@ kern_return_t get_station_info(station_info_t *info)
     return ioctl_get(IOCTL_80211_STA_INFO, info, sizeof(struct ioctl_sta_info));
 }
 
+kern_return_t join_ssid_8021x(const char *ssid)
+{
+    struct ioctl_join_8021x join;
+    memset(&join, 0, sizeof(join));
+    join.version = IOCTL_VERSION;
+    join.nwid.version = IOCTL_VERSION;
+    join.nwid.len = (unsigned int)strnlen(ssid, NWID_LEN);
+    memcpy(join.nwid.nwid, ssid, join.nwid.len);
+    return ioctl_set(IOCTL_80211_JOIN_8021X, &join, sizeof(join));
+}
+
+bool eap_supported(void)
+{
+    /* An old kext rejects the selector; a new one answers success or "queue empty". */
+    struct ioctl_eapol eapol;
+    kern_return_t ret = ioctl_get(IOCTL_80211_EAPOL_RX, &eapol, sizeof(eapol));
+    return ret == KERN_SUCCESS || ret == kIONoScanResult;
+}
+
 kern_return_t join_ssid(const char *ssid, const char *pwd)
 {
     struct ioctl_join join;

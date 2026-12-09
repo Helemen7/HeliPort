@@ -29,6 +29,11 @@ final class NetworkManager {
     static func connect(networkInfo: NetworkInfo, saveNetwork: Bool = false,
                         _ callback: ((_ result: Bool) -> Void)? = nil) {
 
+        if EnterpriseSupplicant.enterpriseSecurityModes.contains(networkInfo.auth.security) {
+            connectEnterprise(networkInfo: networkInfo, callback)
+            return
+        }
+
         guard supportedSecurityMode.contains(networkInfo.auth.security) else {
             let alert = Alert(text: NSLocalizedString("Network security not supported: ")
                               + networkInfo.auth.security.description)
@@ -73,6 +78,44 @@ final class NetworkManager {
                 WiFiConfigWindow(windowState: .connectWiFi,
                                  networkInfo: networkInfo,
                                  getAuthInfoCallback: getAuthInfoCallback).show()
+            }
+        }
+    }
+
+    private static func connectEnterprise(networkInfo: NetworkInfo, _ callback: ((_ result: Bool) -> Void)?) {
+        let run: (NetworkAuth, Bool, Bool) -> Void = { auth, save, interactive in
+            DispatchQueue.global(qos: .background).async {
+                networkInfo.auth = auth
+                let hadPin = auth.pinnedCertSHA256
+                StatusBarIcon.shared().connecting()
+                let error = EnterpriseSupplicant.shared.connect(networkInfo)
+                DispatchQueue.main.async {
+                    if let error = error {
+                        Log.error("Failed to connect to \(networkInfo.ssid): \(error)")
+                        if interactive && !error.isEmpty {
+                            Alert(text: error).show()
+                        }
+                    } else if save || networkInfo.auth.pinnedCertSHA256 != hadPin {
+                        CredentialsManager.instance.save(networkInfo)
+                    }
+                    callback?(error == nil)
+                }
+            }
+        }
+
+        // Getting keychain access blocks UI Thread and makes everything freeze unless made async
+        DispatchQueue.global().async {
+            if let saved = CredentialsManager.instance.get(networkInfo), !saved.username.isEmpty {
+                CredentialsManager.instance.setAutoJoin(networkInfo.ssid, true)
+                run(saved, false, false)
+                return
+            }
+            DispatchQueue.main.async {
+                guard let auth = EnterpriseSupplicant.promptCredentials(for: networkInfo) else {
+                    callback?(false)
+                    return
+                }
+                run(auth, true, true)
             }
         }
     }

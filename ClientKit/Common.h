@@ -112,6 +112,26 @@ struct ioctl_join {
     struct ioctl_wpa_key wpa_key;
 };
 
+struct ioctl_join_8021x {
+    unsigned int version;
+    struct ioctl_nw_id nwid;
+};
+
+#define EAPOL_MAX_FRAME_LEN 1500
+
+/* EAPOL frame (without Ethernet header) exchanged with the userland supplicant */
+struct ioctl_eapol {
+    unsigned int version;
+    unsigned int len;
+    unsigned char data[EAPOL_MAX_FRAME_LEN];
+};
+
+/* PMK (first 32 bytes of the EAP MSK) for the currently associated AP */
+struct ioctl_pmk {
+    unsigned int version;
+    unsigned char pmk[32];
+};
+
 struct ioctl_scan {
     unsigned int version;
 };
