@@ -59,9 +59,26 @@ final class CredentialsManager {
         try? keychain.remove(network.keychainKey)
     }
 
+    /// The metadata of a saved network lives in the item's comment attribute. Read it without
+    /// asking for the secret data, so no keychain access prompt is raised just to list networks.
+    private func comment(of ssid: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Bundle.main.bundleIdentifier!,
+            kSecAttrAccount as String: ssid,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecReturnAttributes as String: true
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let attributes = result as? [String: Any] else {
+            return nil
+        }
+        return attributes[kSecAttrComment as String] as? String
+    }
+
     func getStorageFromSsid(_ ssid: String) -> NetworkInfoStorageEntity? {
-        guard let attributes = try? keychain.get(ssid, handler: {$0}),
-            let json = attributes.comment,
+        guard let json = comment(of: ssid),
             let jsonData = json.data(using: .utf8) else {
                 return nil
         }

@@ -106,7 +106,10 @@ final class NetworkManager {
         // Getting keychain access blocks UI Thread and makes everything freeze unless made async
         DispatchQueue.global().async {
             if let saved = CredentialsManager.instance.get(networkInfo), !saved.username.isEmpty {
-                CredentialsManager.instance.setAutoJoin(networkInfo.ssid, true)
+                // setAutoJoin rewrites the keychain item, so only do it when it changes something
+                if CredentialsManager.instance.getStorageFromSsid(networkInfo.ssid)?.autoJoin != true {
+                    CredentialsManager.instance.setAutoJoin(networkInfo.ssid, true)
+                }
                 run(saved, false, false)
                 return
             }
